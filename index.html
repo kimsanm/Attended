@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងបុគ្គលិក</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;700&display=swap');
+        body {
+            font-family: 'Kantumruy Pro', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .tab-active {
+            border-bottom: 3px solid #2563eb;
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold"><i class="fas fa-users-cog mr-2"></i> ប្រព័ន្ធគ្រប់គ្រងបុគ្គលិក</h1>
+            <button onclick="toggleScanner()" class="bg-white text-blue-600 px-4 py-2 rounded-full font-bold shadow-md hover:bg-gray-100 transition">
+                <i class="fas fa-qrcode mr-2"></i>ស្កែន QR
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Navigation -->
+    <nav class="bg-white shadow-sm mb-6 sticky top-[64px] z-40">
+        <div class="container mx-auto flex overflow-x-auto">
+            <button onclick="showSection('dashboard')" class="nav-link flex-1 py-4 text-center font-medium transition tab-active" id="btn-dashboard">ផ្ទាំងគ្រប់គ្រង</button>
+            <button onclick="showSection('attendance')" class="nav-link flex-1 py-4 text-center font-medium transition" id="btn-attendance">អវត្តមាន</button>
+            <button onclick="showSection('payroll')" class="nav-link flex-1 py-4 text-center font-medium transition" id="btn-payroll">ប្រាក់បៀវត្ស</button>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 pb-20">
+        
+        <!-- QR Scanner Section (Modal-like) -->
+        <div id="scanner-container" class="hidden fixed inset-0 bg-black bg-opacity-90 z-[60] flex flex-col items-center justify-center p-4">
+            <div class="bg-white p-4 rounded-xl w-full max-w-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold">ស្កែន QR Code ដើម្បីវត្តមាន</h3>
+                    <button onclick="toggleScanner()" class="text-gray-500 text-2xl">&times;</button>
+                </div>
+                <div id="reader" class="w-full"></div>
+                <div id="scan-result" class="mt-4 p-3 rounded bg-gray-100 text-center hidden"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+                    <p class="text-gray-500 text-sm">បុគ្គលិកសរុប</p>
+                    <h2 class="text-3xl font-bold text-gray-800" id="stat-total">3</h2>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+                    <p class="text-gray-500 text-sm">មកធ្វើការថ្ងៃនេះ</p>
+                    <h2 class="text-3xl font-bold text-gray-800" id="stat-present">0</h2>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+                    <p class="text-gray-500 text-sm">អវត្តមានថ្ងៃនេះ</p>
+                    <h2 class="text-3xl font-bold text-gray-800" id="stat-absent">3</h2>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="p-4 border-b font-bold text-lg">បញ្ជីបុគ្គលិក</div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="p-4">ឈ្មោះ</th>
+                                <th class="p-4">តួនាទី</th>
+                                <th class="p-4">ស្ថានភាពថ្ងៃនេះ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employee-list">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Attendance Section -->
+        <section id="attendance" class="content-section hidden">
+            <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                <h3 class="font-bold mb-4">កំណត់ត្រាវត្តមានថ្មីៗ</h3>
+                <div class="space-y-3" id="attendance-log">
+                    <p class="text-gray-500 text-center py-10">មិនទាន់មានទិន្នន័យស្កែននៅឡើយ...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Payroll Section -->
+        <section id="payroll" class="content-section hidden">
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="p-4 border-b flex justify-between items-center">
+                    <h3 class="font-bold">គណនាប្រាក់បៀវត្សប្រចាំខែ</h3>
+                    <span class="text-sm text-gray-500">ខែកុម្ភៈ 2024</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="p-4">បុគ្គលិក</th>
+                                <th class="p-4">ប្រាក់ខែគោល</th>
+                                <th class="p-4">វត្តមាន</th>
+                                <th class="p-4">សរុបត្រូវបើក</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payroll-list">
+                            <!-- Data populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Action -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 flex justify-around items-center md:hidden">
+        <button onclick="showSection('dashboard')" class="text-gray-400 hover:text-blue-600 flex flex-col items-center">
+            <i class="fas fa-home"></i><span class="text-xs">ទំព័រដើម</span>
+        </button>
+        <button onclick="toggleScanner()" class="bg-blue-600 text-white w-12 h-12 rounded-full flex items-center justify-center -mt-8 shadow-lg border-4 border-white">
+            <i class="fas fa-qrcode"></i>
+        </button>
+        <button onclick="showSection('payroll')" class="text-gray-400 hover:text-blue-600 flex flex-col items-center">
+            <i class="fas fa-money-bill-wave"></i><span class="text-xs">ប្រាក់ខែ</span>
+        </button>
+    </div>
+
+    <script>
+        // Data Store
+        let employees = [
+            { id: "EMP001", name: "សុខ ជា", position: "អ្នកគ្រប់គ្រង", salary: 800, attendanceCount: 0 },
+            { id: "EMP002", name: "ចាន់ ថន", position: "គណនេយ្យករ", salary: 500, attendanceCount: 0 },
+            { id: "EMP003", name: "មករា ពេជ្រ", position: "អ្នករចនា", salary: 600, attendanceCount: 0 }
+        ];
+
+        let attendanceLogs = [];
+        let html5QrCode = null;
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('tab-active'));
+            document.getElementById('btn-' + sectionId).classList.add('tab-active');
+            
+            updateUI();
+        }
+
+        // QR Scanner Logic
+        function toggleScanner() {
+            const container = document.getElementById('scanner-container');
+            if (container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                startScanner();
+            } else {
+                container.classList.add('hidden');
+                if (html5QrCode) html5QrCode.stop();
+            }
+        }
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+            html5QrCode.start({ facingMode: "environment" }, config, (decodedText) => {
+                handleScanSuccess(decodedText);
+            }).catch(err => {
+                console.error("Scanner error:", err);
+            });
+        }
+
+        function handleScanSuccess(id) {
+            const employee = employees.find(e => e.id === id);
+            const resultDiv = document.getElementById('scan-result');
+            resultDiv.classList.remove('hidden');
+
+            if (employee) {
+                // Check if already scanned today (simple simulation)
+                const today = new Date().toLocaleDateString();
+                const alreadyScanned = attendanceLogs.some(log => log.id === id && log.date === today);
+
+                if (!alreadyScanned) {
+                    employee.attendanceCount++;
+                    const newLog = {
+                        id: employee.id,
+                        name: employee.name,
+                        time: new Date().toLocaleTimeString(),
+                        date: today
+                    };
+                    attendanceLogs.unshift(newLog);
+                    resultDiv.innerHTML = `<p class="text-green-600 font-bold">ជោគជ័យ! សួស្តី ${employee.name}</p>`;
+                    
+                    // Small delay then close
+                    setTimeout(() => {
+                        toggleScanner();
+                        updateUI();
+                    }, 1500);
+                } else {
+                    resultDiv.innerHTML = `<p class="text-orange-600">អ្នកបានស្កែនរួចរាល់ហើយសម្រាប់ថ្ងៃនេះ!</p>`;
+                }
+            } else {
+                resultDiv.innerHTML = `<p class="text-red-600">រកមិនឃើញទិន្នន័យបុគ្គលិក (ID: ${id})</p>`;
+            }
+        }
+
+        // UI Updates
+        function updateUI() {
+            // Stats
+            const presentCount = attendanceLogs.filter(log => log.date === new Date().toLocaleDateString()).length;
+            document.getElementById('stat-total').innerText = employees.length;
+            document.getElementById('stat-present').innerText = presentCount;
+            document.getElementById('stat-absent').innerText = employees.length - presentCount;
+
+            // Employee List (Dashboard)
+            const listBody = document.getElementById('employee-list');
+            listBody.innerHTML = employees.map(emp => {
+                const isPresent = attendanceLogs.some(log => log.id === emp.id && log.date === new Date().toLocaleDateString());
+                return `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4 font-medium">${emp.name}</td>
+                        <td class="p-4 text-gray-600">${emp.position}</td>
+                        <td class="p-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${isPresent ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${isPresent ? 'មកធ្វើការ' : 'អវត្តមាន'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Attendance Logs
+            const logContainer = document.getElementById('attendance-log');
+            if (attendanceLogs.length > 0) {
+                logContainer.innerHTML = attendanceLogs.map(log => `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border">
+                        <div>
+                            <p class="font-bold">${log.name}</p>
+                            <p class="text-xs text-gray-500">${log.date}</p>
+                        </div>
+                        <div class="text-blue-600 font-mono font-bold">${log.time}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Payroll Calculations
+            const payrollBody = document.getElementById('payroll-list');
+            const workingDaysInMonth = 22; // Assumption
+            payrollBody.innerHTML = employees.map(emp => {
+                // Calculation: (Salary / Working Days) * Present Days
+                const dailyRate = emp.salary / workingDaysInMonth;
+                const earned = (dailyRate * emp.attendanceCount).toFixed(2);
+                
+                return `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4">
+                            <div class="font-bold">${emp.name}</div>
+                            <div class="text-xs text-gray-400">ID: ${emp.id}</div>
+                        </td>
+                        <td class="p-4">$${emp.salary}</td>
+                        <td class="p-4">${emp.attendanceCount} ថ្ងៃ</td>
+                        <td class="p-4 font-bold text-green-600">$${earned}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Initialize
+        window.onload = updateUI;
+    </script>
+</body>
+</html>
